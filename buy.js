@@ -775,6 +775,10 @@ function dsParse(txt) {
   dsParse.cut = !!best.cut;
   return best.d;
 }
+function shopsGo() {   // прокрутить к магазинам (под закреплённой шапкой)
+  const h = $('#shopsH'), hd = $('.hd'); if (!h) return;
+  window.scrollTo({top: Math.max(0, h.getBoundingClientRect().top + window.scrollY - (hd ? hd.offsetHeight : 0) - 8), behavior: 'smooth'});
+}
 function dsImport(txt) {
   const d = dsParse(txt); if (!d || !Array.isArray(d.items)) throw new Error('нет items');
   const ds = trip.ds = trip.ds || {shops: {}, items: {}}, now = Date.now(), km = {};
@@ -795,7 +799,7 @@ function dsImport(txt) {
     if (e.status === 'todo') e.status = 'search';
     e.ts = now;
   });
-  save(); return {n, shops: (d.shops || []).length};
+  save(); return {n, shops: (d.shops || []).length, keys: [...new Set(d.items.map(it => km[it.shop] || shopKey(it.shop)))]};
 }
 // ---- проверка ссылок, которые дал DeepSeek: вручную (открыл → метка), через DeepSeek, с компьютера (/api/links/check) ----
 const LK = {ok: ['✓ открывается', 'ok'], bad: ['✗ сайт не доступен', 'bad'], warn: ['⚠ товара нет на странице', 'warn'], blocked: ['? не пускает робота — откройте сами', 'unk'], unk: ['? не проверено', 'unk']};
@@ -909,7 +913,8 @@ function renderSup() {
     return `<li class="${i.id !== 'q' && !b ? 'nob' : b && b.bought ? 'gotb' : ''}"><span class="num">${esc(i.pos)}</span><span><b>${esc(i.model || x.model || x.name)}</b>${b && b.bought ? ' <i class="gtag">✓ куплено</i>' : i.id !== 'q' && !b ? ' <i class="gtag">не в закупке</i>' : ''}<small>${esc(String(x.name || i.qname || '').slice(0, 80))}</small>
       ${i.alt ? `<small class="alt">замена: ${esc(i.alt)}</small>` : ''}</span>
       <span class="end">${i.price_cny ? `¥${esc(i.price_cny)}` : ''}<i class="cf ${conf(i.confidence)}" title="Уверенность DeepSeek">${esc(i.confidence || '?')}</i>${i.tz && i.tz !== 'да' ? `<i class="tzn">ТЗ: ${esc(i.tz)}</i>` : ''}${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">ссылка ↗</a>${lkChip(i.url)}` : ''}</span></li>`; };
-  const shop = ({s, its}) => `<details class="shp${s.verified === false ? ' unv' : ''}"><summary><span class="mid"><b>${esc(s.name || s.name_cn)}</b>${s.name_cn && s.name ? ` <span lang="zh">${esc(s.name_cn)}</span>` : ''}
+  const NEW = new Set(ui.dsNew || []), HI = new Set(((B_.find(x => x.id === ui.dsHi) || {}).lines || []).map(l => l.id));
+  const shop = ({s, its}) => `<details class="shp${s.verified === false ? ' unv' : ''}${NEW.has(s.key) ? ' new' : ''}${its.some(i => HI.has(i.id)) ? ' hi' : ''}"><summary><span class="mid"><b>${esc(s.name || s.name_cn)}</b>${s.name_cn && s.name ? ` <span lang="zh">${esc(s.name_cn)}</span>` : ''}
       <small>${esc([s.type, s.city, s.market].filter(Boolean).join(' · '))}${s.verified === false ? ' · ⚠ не проверено' : ''}${s.url && (lkGet(s.url) || {}).st === 'bad' ? ' · ✗ сайт не доступен' : ''}${{bad: ' · ✗ адрес не найден', warn: ' · ⚠ адрес другой', ok: ' · ✓ адрес'}[(lkGet('addr:' + s.key) || {}).st] || ''}</small></span><span class="cnt">${its.length} стр. · поз. ${esc([...new Set(its.map(i => i.pos))].sort().join(', '))}</span></summary>
     <div class="shb">${s.address_cn || s.address ? `<p class="addr"><span lang="zh">${esc(s.address_cn || '')}</span>${s.address ? `<small>${esc(s.address)}</small>` : ''}</p>
       <div class="ra"><button type="button" data-a="dcopy" data-t="${esc(s.address_cn || s.address)}">Копировать адрес (для такси)</button><a class="btn" href="${mapUrl(s.address_cn || s.address)}" target="_blank" rel="noopener">Карта Amap ↗</a>${s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener">Сайт ↗</a>` : ''}</div>` : ''}<p class="small">Адрес: ${lkChip('addr:' + s.key)}</p>${s.url ? `<p class="small">Сайт: ${lkChip(s.url)}</p>` : ''}
@@ -918,6 +923,7 @@ function renderSup() {
   const bun = b => { const f = b.lines.filter(l => found.has(l.id)).length;
     return `<div class="bun"><div class="mid"><b>${esc(b.name)}</b><small>${b.lines.length} строк · поз. ${esc([...new Set(b.lines.map(l => l.pos))].join(', '))}${f ? ` · <span class="ok">найдено ${f} из ${b.lines.length}</span>` : ''}</small>
       ${dsBadge(b.id)}</div>
+      ${f ? `<button type="button" class="mini2" data-a="dshops" data-b="${esc(b.id)}">Магазины ↓</button>` : ''}
       <button type="button" class="${dsSt && dsSt.available ? '' : 'primary'}" data-a="dprompt" data-b="${esc(b.id)}">${dsSt && dsSt.available ? 'Задание' : 'Скопировать задание'}</button></div>`; };
   const keepIn = $('#dsIn') ? $('#dsIn').value : '';
   $('#supV').innerHTML = `<div class="rhead"><h2>Поставщики в КНР — поиск через DeepSeek</h2>${dsAutoHtml(B_)}
@@ -937,11 +943,13 @@ function renderSup() {
     <p class="muted small">Или кнопка «DeepSeek 🔍» у строки в карточке позиции (шаг «2 · Закупка»). Выбранная строка станет текущим заданием — дальше кнопки 1–4 ниже.</p>
     <h2>Задание и ответ DeepSeek</h2>${dsCurB(B_) ? `<p class="small">Текущее задание: <b class="flowcur">${esc(dsCurB(B_).name)}</b> <span class="muted">— пакет («Скопировать задание») или строка поштучно</span></p>` : ''}
     <textarea id="dsIn" class="f" rows="5" placeholder="Сюда — задание, потом ответ DeepSeek"></textarea>${flowBar()}
-    <h2>Магазины <span class="muted">(${shops.length}${its.length ? ` · ${found.size} строк` : ''})</span></h2>
+    <h2 id="shopsH">Магазины <span class="muted">(${shops.length}${its.length ? ` · ${found.size} строк` : ''})</span></h2>
     <p class="muted small dsfrom">Строятся по закупке: только строки, которые сейчас во вкладке «2 · Закупка». Изменили выбор — «Сохранить и передать в закупку», и магазины обновятся.${hid || ui.dsAll ? ` <button type="button" class="mini2" data-a="dsall">${ui.dsAll ? 'Только закупка' : `Показать убранное из закупки (${hid})`}</button>` : ''}</p>
-    ${lkHtml()}
     ${shops.length ? shops.map(shop).join('') : '<p class="muted pad">Пока пусто — загрузите ответ DeepSeek.</p>'}
     ${(() => { const no = its.filter(i => !i.shop || !ds.shops[i.shop]); return no.length ? `<details class="shp unv"><summary><span class="mid"><b>Нет в выбранном районе</b><small>DeepSeek не нашёл магазин — в «замене» указано, где есть в Китае</small></span><span class="cnt">${no.length} стр.</span></summary><div class="shb"><ul class="shl">${no.sort((a, b) => a.pos.localeCompare(b.pos)).map(line).join('')}</ul></div></details>` : ''; })()}
+    ${(() => { const used = new Set(dsIts(true).map(i => i.shop)), rs = Object.values(ds.shops).filter(x => !used.has(x.key));
+      return rs.length ? `<details class="shp rsv"><summary><span class="mid"><b>Запасные магазины</b><small>DeepSeek назвал их как запасной вариант — строк за ними нет</small></span><span class="cnt">${rs.length}</span></summary><div class="shb"><ul class="shl">${rs.map(x => `<li><span><b>${esc(x.name || x.name_cn)}</b>${x.name_cn && x.name !== x.name_cn ? ` <span lang="zh">${esc(x.name_cn)}</span>` : ''}<small>${esc([x.type, x.city].filter(Boolean).join(' · '))}</small>${x.address_cn || x.address ? `<small lang="zh">${esc(x.address_cn || x.address)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><span class="end">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">сайт ↗</a>` : ''}</span></li>`).join('')}</ul></div></details>` : ''; })()}
+    ${lkHtml()}
     ${shops.length ? `<div class="ra"><button type="button" data-a="dshare">Отправить список магазинов текстом</button><button type="button" class="danger" data-a="dclr">Очистить результаты</button></div>` : ''}`;
   if (keepIn) $('#dsIn').value = keepIn;
   const qr = () => { const q = $('#dsQ').value.trim(), m = dsFind(q), N = 12;
@@ -955,7 +963,7 @@ function renderSup() {
   if (dsCurB(B_)) flowBind($('#supV'), $('#dsIn'), () => { const c = dsCurB(B_); return c ? c.prompt || dsPrompt(c) : null; }, t => {
     try { const d = dsParse(t); if (d && Array.isArray(d.addresses)) { const c = dsCurB(B_), n = adImport(d, c && c.S); $('#dsIn').value = ''; renderAll(); toast(`Проверено адресов: ${n}`); return true; }
       if (d && Array.isArray(d.links)) { const c = dsCurB(B_), n = chkImport(d, c && c.L); $('#dsIn').value = ''; renderAll(); toast(`Проверено ссылок: ${n}`); return true; }
-      const r = dsImport(t); $('#dsIn').value = ''; renderAll(); toast(`Загружено: ${r.n} строк, ${r.shops} магазинов`); return true; }
+      const r = dsImport(t); ui.dsNew = r.keys; ui.dsHi = ''; ls.set(LS_UI, ui); $('#dsIn').value = ''; renderAll(); shopsGo(); toast(`Загружено: ${r.n} строк, ${r.shops} магазинов — ниже, отмечены «новое»`); return true; }
     catch (err) { toast('Нет блока json в ответе — скопируйте ответ DeepSeek целиком'); return false; } });
 }
 // ---- автопоиск: сервис на компьютере сам задаёт вопросы в чате DeepSeek (app/deepseek.py), здесь — опрос и загрузка ответов ----
@@ -1044,6 +1052,7 @@ $('#supV').addEventListener('click', async e => {
     if (b.dataset.a === 'dtxt') { ui.dsTxt = $('#dsQ').value.trim(); if (!ui.dsTxt) return; ui.dsCur = 'txt'; } else ui.dsCur = 'one-' + b.dataset.one;
     ls.set(LS_UI, ui); renderSup(); $('#dsIn').scrollIntoView({block: 'center'}); toast('Задание готово → «1 · Вставить задание»'); return;
   }
+  if (b.dataset.a === 'dshops') { ui.dsHi = b.dataset.b; ls.set(LS_UI, ui); renderSup(); shopsGo(); const n = document.querySelectorAll('#supV details.shp.hi').length; toast(n ? `Магазинов по пакету: ${n} — выделены рамкой` : 'По этому пакету магазины ещё не загружены'); return; }
   if (b.dataset.a === 'dsall') { ui.dsAll = !ui.dsAll; ls.set(LS_UI, ui); const y = window.scrollY; renderSup(); window.scrollTo(0, y); return; }
   if (b.dataset.geo) { ui.dsGeo = b.dataset.geo; ls.set(LS_UI, ui); const y = window.scrollY; renderSup(); window.scrollTo(0, y); return; }
   if (b.dataset.a === 'dprompt') {

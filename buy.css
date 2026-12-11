@@ -472,3 +472,9 @@ details.pgrp>summary .lk{font-size:12px;font-weight:600}
 .shl li.gotb .gtag{background:rgba(30,158,74,.13);color:var(--bought)}
 .afsec .afhint{margin:4px 2px -4px}
 .afsec .views [data-z]{cursor:pointer}
+
+/* магазины: новые после загрузки, магазины выбранного пакета, запасные */
+details.shp.new>summary .mid>b::after{content:' новое';font-size:11px;font-weight:600;color:#fff;background:var(--bought);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+details.shp.hi{outline:2px solid var(--bought);outline-offset:1px}
+details.shp.rsv>summary b{color:var(--mut)}
+.bun .mini2{flex:none}
