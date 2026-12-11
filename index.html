@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UAV — закупка</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UAV">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="buy.css">
+</head>
+<body>
+<header class="hd">
+  <div class="hd1">
+    <div class="prog"><b id="hBought">—</b><span id="hSum" class="sum"></span></div>
+    <button type="button" id="bMenu" class="menu-b" aria-label="Меню">⋯</button>
+  </div>
+  <div class="bar" id="hBar" aria-hidden="true"></div>
+  <nav class="tabs" id="tabs" aria-label="Шаги"><button type="button" data-view="pick">1 · Выбор</button><button type="button" data-view="buy">2 · Закупка</button><button type="button" data-view="sup">3 · Магазины</button></nav>
+</header>
+
+<!-- Шаг 1: только выпадающие списки — выбрать модель по каждой позиции -->
+<main id="pickV" class="list pickv"></main>
+
+<!-- Шаг 3: отчёт по ТЗ — основные узловые комплектующие -->
+<!-- Шаг 4: поставщики в КНР — поиск через DeepSeek -->
+<main id="supV" class="list repv supv"></main>
+
+<!-- Чертёж: где узел на борту. Нажатие на узел выбирает группу. -->
+<details class="plane buyonly" id="planeD"><summary>Чертёж: где стоит на борту</summary><figure>
+  <figcaption><span id="pCap">Где стоит на борту — нажмите на узел</span><span class="vw" role="group" aria-label="Вид"><button type="button" data-vw="side" class="on">Сбоку</button><button type="button" data-vw="top">Сверху</button><button type="button" data-vw="ground">Наземная и КБ</button></span></figcaption>
+  <div id="pSvg"></div><div class="hint" id="pHint"></div></figure></details>
+<div class="groups buyonly" id="groups" role="tablist" aria-label="Узлы и группы"></div>
+<div class="tools buyonly"><input id="q" type="search" placeholder="Поиск: номер или название" autocomplete="off"><div class="seg2" id="chips" role="group" aria-label="Фильтр по статусу"></div></div>
+
+<main id="list" class="list buyonly"><p class="muted pad">Загрузка…</p></main>
+
+<dialog id="card" class="sheet"><div id="cardBody"></div></dialog>
+<dialog id="dlg" class="sheet small"><div id="dlgBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="trip.js"></script>
+<script src="drawing.js"></script>
+<script src="perf.js"></script>
+<script src="airframe.js"></script>
+<script src="buy.js"></script>
+</body>
+</html>

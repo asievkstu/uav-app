@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UAV — инженеру</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="UAV">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="base">
+<!-- Шапка: название, состав партии; ниже — ЛТХ, итоги и действия -->
+<header class="top">
+  <div class="hrow">
+    <div class="brand">
+      <div class="logo">БПЛА</div>
+      <div><h1><a href="index.html" class="back" title="К списку закупки">← Закупка</a> · UAV · инженеру</h1><p class="sub"><span id="mode"></span></p></div>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="Шаги">
+      <button type="button" role="tab" data-view="base" aria-selected="true">1 · База комплектующих</button>
+      <button type="button" role="tab" data-view="cfg" aria-selected="false">2 · Конфигурация БПЛА</button>
+    </nav>
+    <div class="seg" id="params"></div>
+  </div>
+  <div class="hrow">
+    <div class="stats" id="stats"></div>
+    <div class="money" id="sum"></div>
+    <div class="acts">
+      <button id="bSave" type="button">Сохранить</button>
+      <button id="bLoad" type="button">Открыть</button>
+      <button id="bExport" type="button">Экспорт</button>
+      <button id="bReset" type="button" title="Сбросить к базовой партии 10 / 3 / 2" aria-label="Сбросить к базовой партии">↺</button>
+    </div>
+  </div>
+</header>
+
+<!-- Шаг 1: база комплектующих — общая для всех конфигураций -->
+<section class="card basev" id="baseV">
+  <div class="rh"><h2>База комплектующих</h2><div class="pill" id="bInfo"></div></div>
+  <div class="bar">
+    <input id="bq" type="search" placeholder="поиск: позиция, наименование" autocomplete="off">
+    <select id="bSec" aria-label="Раздел"></select>
+    <button type="button" id="bNew" class="primary">+ Новая позиция</button>
+  </div>
+  <div class="scroll" id="bTable"><p class="muted">Загрузка каталога…</p></div>
+  <div class="bfoot">
+    <p class="muted small">Всё сохраняется сразу и действует во всех конфигурациях. Количество = на борт × бортов + на НСУ × НСУ + на катапульту × катапульт + на партию.
+      ✎ — карточка позиции (требования ТЗ, описание, ссылка), ✕ — удалить (можно «Вернуть»), ↺ — вернуть значения каталога.</p>
+    <button type="button" id="bNext" class="primary">Далее: конфигурация БПЛА →</button>
+  </div>
+</section>
+
+<main class="cols">
+  <!-- Левая колонка: три проекции, геометрия и массовый баланс, разделы -->
+  <section class="card left" id="af">
+    <div id="afV" class="views"><p class="muted">Загрузка…</p></div>
+    <div id="afBal" class="bal"></div>
+    <div id="tags" class="tags"></div>
+  </section>
+
+  <!-- Правая колонка: раздел, поиск, варианты, ведомость -->
+  <section class="card right">
+    <div class="rh"><h2 id="rTitle">Все позиции</h2><div class="pill" id="rPill"></div></div>
+    <div class="bar">
+      <input id="q" type="search" placeholder="поиск: позиция, узел, требование" autocomplete="off">
+      <label class="sw"><input type="checkbox" id="onlyInc"> только закупаемые</label>
+      <button type="button" id="bAdd" title="Цены, новые позиции и правки — в базе комплектующих">✎ База комплектующих</button>
+    </div>
+    <div id="vars"></div>
+    <div id="rBody"><p class="muted">Загрузка каталога…</p></div>
+    <section class="terms">
+      <h2>Условия закупки</h2>
+      <ul id="terms"></ul>
+    </section>
+  </section>
+</main>
+
+<dialog id="sheet"><div id="sheetBody"></div></dialog>
+<dialog id="menu"><div id="menuBody"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="bom.js"></script>
+<script src="perf.js"></script>
+<script src="drawing.js"></script>
+<script src="airframe.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
