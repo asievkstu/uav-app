@@ -478,3 +478,6 @@ details.shp.new>summary .mid>b::after{content:' новое';font-size:11px;font-
 details.shp.hi{outline:2px solid var(--bought);outline-offset:1px}
 details.shp.rsv>summary b{color:var(--mut)}
 .bun .mini2{flex:none}
+/* телефон: последнее слово */
+@media(max-width:700px){.afsec .tiles4{grid-template-columns:repeat(2,minmax(0,1fr))}.afsec .tiles3{grid-template-columns:1fr}}
+@media(max-width:480px){.groups{grid-template-columns:repeat(3,minmax(0,1fr))}.grp{aspect-ratio:auto;min-height:84px}.grp b{font-size:13.5px;hyphens:auto;overflow-wrap:anywhere}}

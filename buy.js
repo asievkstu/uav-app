@@ -78,7 +78,7 @@ async function load() {
   setView(ui.view);
   // напоминание: данные только в этом устройстве — копия не реже раза в день, если что-то менялось
   if (trip.updated && (!trip.backup || trip.updated - trip.backup > 864e5) && Date.now() - (trip.backup || 0) > 864e5)
-    setTimeout(() => toast('Давно не было резервной копии: «⋯» → «Скопировать копию» → вставить в «Заметки»'), 1500);
+    setTimeout(() => toast(inFrame ? 'Давно не было резервной копии: «⋯» → «Скопировать копию» → вставить в «Заметки»' : 'Давно не было резервной копии: «⋯» → «Сохранить копию (файл)» → «Сохранить в Файлы»'), 1500);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
