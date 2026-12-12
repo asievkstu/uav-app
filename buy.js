@@ -1411,7 +1411,7 @@ function v1Html(n) {
     <div class="v1h"><b>${esc(x.model || x.name)}</b>${x.price != null ? `<span class="v1p">${usd(x.price)}${x.qty ? ` × ${fq(x.qty)} ${esc(x.unit || '')}` : ''}</span>` : ''}</div>
     ${x.model ? `<div class="muted small">${esc(x.name)}</div>` : ''}
     ${x.spec ? `<details class="v1s"><summary>Характеристики</summary><div class="small">${esc(x.spec)}</div></details>` : ''}
-    ${x.kw ? `<div class="kw"><span lang="zh">${esc(x.kw)}</span><button type="button" class="mini2" data-a="kw" aria-label="Копировать ключевые слова">Копировать</button></div>` : ''}
+    ${x.kw ? `<div class="kw"><span lang="zh">${esc(x.kw)}</span><button type="button" class="mini2" data-a="kw" aria-label="Копировать ключевые слова">Копировать</button>${s1688(x.kw)}</div>` : ''}
     <div class="v1m small">${[x.inc ? '<span class="ok">выбрано в v1</span>' : '<span class="muted">в v1 не выбрано</span>', x.cat ? 'вариант: ' + esc(x.cat) : '', x.supplier ? 'поставщик: ' + esc(x.supplier) : '', x.term ? 'срок: ' + esc(x.term) : '', x.moq ? 'MOQ: ' + esc(x.moq) : ''].filter(Boolean).join(' · ')}</div>
     <div class="v1b">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">Открыть ссылку ↗</a>` : ''}<button type="button" data-a="v1add">+ В предложения</button></div>
   </div>`;
@@ -1422,6 +1422,11 @@ function v1Html(n) {
     ${rest.length && first.length ? `<details><summary>Ещё из базы v1 (${rest.length})</summary>${rest.map(one).join('')}</details>` : first.length ? '' : (xs.length > 3 ? `<details><summary>Ещё из базы v1 (${xs.length - 3})</summary>${xs.slice(3).map(one).join('')}</details>` : '')}</details>`;
 }
 // Что купить по позиции — строки, выбранные на шаге 1: галочка «взял», иероглифы для продавца, ссылка
+// поиск на 1688 только по продавцам из Шэньчжэня (广东 · 深圳); иероглифы ещё и копируются — если 1688 сбросит фильтр
+const kwQ = k => String(k || '').split(' / ')[0].replace(/[–—]/g, '-').trim();
+const u1688 = k => `https://s.1688.com/selloffer/offer_search.htm?keywords=${encodeURIComponent(kwQ(k))}&charset=utf8&province=${encodeURIComponent('广东')}&city=${encodeURIComponent('深圳')}`;
+const s1688 = k => kwQ(k) ? `<a class="mini2 a1688" href="${esc(u1688(k))}" data-kw="${esc(kwQ(k))}" target="_blank" rel="noopener" title="Поиск на 1688, продавцы из Шэньчжэня">1688 · 深圳 ↗</a>` : '';
+document.addEventListener('click', ev => { const a = ev.target.closest && ev.target.closest('a.a1688'); if (a) navigator.clipboard.writeText(a.dataset.kw).then(() => toast('1688 · Шэньчжэнь. Иероглифы скопированы: ' + a.dataset.kw), () => {}); });
 function buyListHtml(n, e) {
   const sel = e.sel || [], gs = e.gs || [];
   if (!sel.length) return '';
@@ -1431,7 +1436,7 @@ function buyListHtml(n, e) {
   // поиск картинок по иероглифам (Baidu работает в Китае) — когда своего фото нет
   const find = b => b.kw ? `https://image.baidu.com/search/index?tn=baiduimage&word=${encodeURIComponent(String(b.kw).split(' / ')[0])}` : '';
   const price = x => `${Number(x.qty) !== 1 ? `${fq(x.qty)} × ` : ''}${x.price != null ? usd(x.price) : 'КП'}`;
-  const acts = (x, b) => `<div class="ba" data-v1="${x.id}">${b.kw ? `<button type="button" class="mini2" data-a="kw" title="Скопировать для продавца / Taobao">汉字 копировать</button>` : ''}<button type="button" class="mini2" data-a="ds1" title="Найти магазин для этой строки через DeepSeek">DeepSeek 🔍</button>${b.url ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">Ссылка ↗</a>` : ''}</div>`;
+  const acts = (x, b) => `<div class="ba" data-v1="${x.id}">${b.kw ? `<button type="button" class="mini2" data-a="kw" title="Скопировать для продавца / Taobao">汉字 копировать</button>` : ''}${s1688(b.kw || x.model)}<button type="button" class="mini2" data-a="ds1" title="Найти магазин для этой строки через DeepSeek">DeepSeek 🔍</button>${b.url ? `<a href="${esc(b.url)}" target="_blank" rel="noopener">Ссылка ↗</a>` : ''}</div>`;
   const line = x => { const b = B.get(x.id) || {}, on = gs.includes(x.id), shown = (ui.phOpen || []).includes(x.id);
     return `<div class="bl${on ? ' on' : ''}"><label><input type="checkbox" data-gs="${x.id}"${on ? ' checked' : ''}>
         <span class="bn"><b>${esc(x.model || x.name)}</b>${x.model && x.model !== x.name ? `<small>${esc(String(x.name).slice(0, 90))}</small>` : ''}</span>
