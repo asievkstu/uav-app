@@ -483,3 +483,4 @@ details.shp.rsv>summary b{color:var(--mut)}
 @media(max-width:480px){.groups{grid-template-columns:repeat(3,minmax(0,1fr))}.grp{aspect-ratio:auto;min-height:84px}.grp b{font-size:13.5px;hyphens:auto;overflow-wrap:anywhere}}
 a.a1688{display:inline-flex;align-items:center;gap:4px;border:1px solid #f59e0b;border-radius:8px;color:#b45309;background:#fff7ed;text-decoration:none;font-weight:600;white-space:nowrap}
 .bl .ba{flex-wrap:wrap;gap:8px;padding-right:48px}.bl .ba .mini2,.bl .ba a{white-space:nowrap}
+@media(max-width:600px){.supv .geo{display:grid;grid-template-columns:1fr 1fr;gap:4px}}
