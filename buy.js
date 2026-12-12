@@ -138,6 +138,26 @@ function renderPlane(hover) {
   $('#pHint').textContent = !g ? 'Нажмите на узел на чертеже или на группу ниже' :
     zones.length ? `${g.name}: ${zones.map(zoneName).join(', ')}` : `${g.name} — наземное оборудование, на борту не стоит`;
 }
+// Поиск: «труба» находит «трубка», «трубки» — у слов от 5 букв отбрасываем окончание (до 2 букв, основа ≥ 4)
+function qStems(q) { return String(q || '').toLowerCase().replace(/ё/g, 'е').split(/\s+/).filter(Boolean).map(w => w.length >= 5 && /^[а-я]+$/.test(w) ? w.slice(0, Math.max(4, w.length - 2)) : w); }
+function qHit(text, st) { const t = String(text || '').toLowerCase().replace(/ё/g, 'е'); return st.every(w => t.includes(w)); }
+function qMark(text, st) { let h = esc(text); st.forEach(w => { if (w.length < 2) return; const re = new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'); h = h.replace(re, '<mark>$1</mark>'); }); return h; }
+function lineHay(x, b) { b = b || {}; return [x.name, x.model, b.kw || x.kw].join(' '); }
+// Строки позиции, подходящие под поиск: сначала из закупки, затем из базы (не выбраны)
+function qLines(it, st) {
+  if (!st.length || !it.p.lines) return [];
+  const B = v1 ? byIdV1() : new Map(), sel = it.e.sel || [], ids = new Set(sel.map(x => x.id)), gs = it.e.gs || [];
+  const a = sel.filter(x => qHit(lineHay(x, B.get(x.id)), st)).map(x => ({x, b: B.get(x.id) || {}, buy: true, got: gs.includes(x.id)}));
+  const c = v1Items(it.n).filter(x => !ids.has(x.id) && qHit(lineHay(x, x), st)).map(x => ({x, b: x, buy: false}));
+  return [...a, ...c];
+}
+function qHitsHtml(it) {
+  const st = qStems(ui.q), L = qLines(it, st); if (!L.length) return '';
+  const N = 8, li = ({x, b, buy, got}) => `<div class="qhit${buy ? '' : ' nob'}"><button type="button" class="qhb" data-n="${esc(it.n)}" data-id="${x.id}">
+    <span class="qn"><span>${qMark(x.model || x.name, st)}</span>${x.model && x.model !== x.name ? `<small>${qMark(String(x.name).slice(0, 120), st)}</small>` : ''}</span>
+    <span class="qe">${x.price != null ? usd(x.price) : ''}<small>${buy ? (got ? '✓ куплено' : 'в закупке') : 'не выбрано'}</small></span></button>${s1688(b.kw || x.model || x.name)}</div>`;
+  return `<div class="qhits">${L.slice(0, N).map(li).join('')}${L.length > N ? `<p class="muted small">Ещё ${L.length - N} — откройте позицию или уточните слово.</p>` : ''}</div>`;
+}
 function pass(it) {
   const st = it.e.status;
   if (ui.f === 'open' && (st === 'bought' || st === 'skip')) return false;
@@ -147,7 +167,8 @@ function pass(it) {
   const o = T.picked(it.e);
   const hay = [it.n, it.t, it.p.tz_title, o && o.model, o && o.supplier, ...(it.p.lines || []).map(l => l.name),
     ...v1Items(it.n).map(x => [x.name, x.model, x.kw].join(' '))].join(' ').toLowerCase();
-  return ui.q.split(/\s+/).every(w => hay.includes(w));
+  const qs = qStems(ui.q);
+  return qHit(hay + ' ' + (it.e.sel || []).map(x => [x.name, x.model].join(' ')).join(' '), qs) || qLines(it, qs).length > 0;
 }
 function rowHtml(it) {
   const st = STL[it.e.status], u = it.p.lines ? T.unchecked(it.p, it.e) : {reqs: [], qs: []}, o = T.picked(it.e);
@@ -167,7 +188,7 @@ function renderList() {
     const inSec = all.filter(it => it.sec === sec.id), vis = inSec.filter(pass);
     const need = inSec.filter(it => it.e.status !== 'skip').length, got = inSec.filter(it => it.e.status === 'bought').length;
     if (!vis.length) return '';
-    return `<section class="sec"><h2>${esc(sec.title)} <span>${got}/${need}</span></h2>${vis.map(rowHtml).join('')}</section>`;
+    return `<section class="sec"><h2>${esc(sec.title)} <span>${got}/${need}</span></h2>${vis.map(it => rowHtml(it) + (ui.q ? qHitsHtml(it) : '')).join('')}</section>`;
   }).join('');
   $('#list').innerHTML = (html || `<p class="muted pad">${ui.f === 'open' ? 'Здесь всё куплено 🎉' : 'Ничего не найдено.'}</p>`) +
     `<div class="pad"><button type="button" id="bExtra" class="wide">+ Своя позиция (не из ТЗ)</button></div>`;
@@ -1712,7 +1733,13 @@ function menu() {
 }
 
 // ---- события ----
-$('#list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) openCard(r.dataset.n); });
+$('#list').addEventListener('click', e => {
+  const h = e.target.closest('.qhb');
+  if (h) { openCard(h.dataset.n);
+    setTimeout(() => { const el = document.querySelector(`#cardBody [data-v1="${h.dataset.id}"]`), bl = el && (el.closest('.bl') || el.closest('.v1i'));
+      if (bl) { bl.scrollIntoView({block: 'center'}); bl.classList.add('flash'); setTimeout(() => bl.classList.remove('flash'), 1600); }
+      else toast('Строка не в закупке — её можно выбрать в «1 · Выбор»'); }, 120); return; }
+  const r = e.target.closest('.row'); if (r) openCard(r.dataset.n); });
 $('#chips').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; ui.f = b.dataset.f; ls.set(LS_UI, ui); renderAll(); });
 function pickGroup(g) {
   ui.g = g; ls.set(LS_UI, ui); renderAll();

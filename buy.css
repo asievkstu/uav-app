@@ -484,3 +484,13 @@ details.shp.rsv>summary b{color:var(--mut)}
 a.a1688{display:inline-flex;align-items:center;gap:4px;border:1px solid #f59e0b;border-radius:8px;color:#b45309;background:#fff7ed;text-decoration:none;font-weight:600;white-space:nowrap}
 .bl .ba{flex-wrap:wrap;gap:8px;padding-right:48px}.bl .ba .mini2,.bl .ba a{white-space:nowrap}
 @media(max-width:600px){.supv .geo{display:grid;grid-template-columns:1fr 1fr;gap:4px}}
+/* поиск по строкам внутри позиций */
+.qhits{margin:-2px 0 8px 14px;border-left:3px solid #f59e0b;padding-left:8px;display:grid;gap:4px}
+.qhit{display:flex;gap:6px;align-items:center}
+.qhb{flex:1;min-width:0;display:flex;justify-content:space-between;gap:8px;text-align:left;padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:14px;min-height:44px}
+.qhb .qn{min-width:0;display:flex;flex-direction:column}.qhb .qn small{color:var(--muted,#6b7280);font-size:12.5px}
+.qhb .qe{text-align:right;white-space:nowrap;display:flex;flex-direction:column;font-weight:600}.qhb .qe small{font-weight:400;font-size:12px;color:var(--muted,#6b7280)}
+.qhit.nob .qhb{border-style:dashed;opacity:.85}
+.qhits mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
+.bl.flash,.v1i.flash{animation:afsv 1.6s ease;outline:2px solid #f59e0b;outline-offset:2px;border-radius:8px}
+@media(max-width:480px){.qhit{flex-wrap:wrap}.qhit .qhb{flex-basis:100%}.qhit .a1688{margin-left:auto}}
