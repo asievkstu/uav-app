@@ -19,10 +19,10 @@ delete ui.rOpen; delete ui.rf;   // остатки удалённой вклад
 if (!['open', 'all', 'bought'].includes(ui.f)) ui.f = 'open';
 // Группы для закупщика — по узлам борта и наземной части; zones — узлы на чертеже (пусто — наземное).
 const GROUPS = [
+  {id: 'eng', name: 'ДВС и винт', pos: ['13', '27', '31'], zones: ['engine']},
   {id: 'nav', name: 'Автопилот и навигация', pos: ['01', '02', '03', '04', '05', '06', '07'], zones: ['avionics', 'servos']},
   {id: 'comm', name: 'Связь', pos: ['08', '09', '10', '11'], zones: ['comms']},
   {id: 'pay', name: 'Целевая нагрузка (камера)', pos: ['12'], zones: ['payload']},
-  {id: 'eng', name: 'ДВС и винт', pos: ['13', '27', '31'], zones: ['engine']},
   {id: 'pwr', name: 'Топливо и питание', pos: ['14', '15', '32'], zones: ['fuel', 'power']},
   {id: 'heat', name: 'Обогрев', pos: ['16', '17'], zones: ['ice']},
   {id: 'rec', name: 'Спасение (парашют, подушка)', pos: ['19', '20'], zones: ['recovery']},
