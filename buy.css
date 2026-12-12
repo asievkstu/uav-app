@@ -494,3 +494,7 @@ a.a1688{display:inline-flex;align-items:center;gap:4px;border:1px solid #f59e0b;
 .qhits mark{background:#fde68a;color:inherit;border-radius:3px;padding:0 1px}
 .bl.flash,.v1i.flash{animation:afsv 1.6s ease;outline:2px solid #f59e0b;outline-offset:2px;border-radius:8px}
 @media(max-width:480px){.qhit{flex-wrap:wrap}.qhit .qhb{flex-basis:100%}.qhit .a1688{margin-left:auto}}
+/* поиск в магазинах */
+.shq{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}
+.shq input{width:100%}
+.shl li.qm{background:#fef3c7;border-radius:8px;outline:2px solid #f59e0b;outline-offset:-2px}
