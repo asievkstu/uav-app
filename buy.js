@@ -33,6 +33,9 @@ const GROUPS = [
   {id: 'extra', name: 'Дополнительно', pos: [], zones: []},
 ];
 const G = Object.fromEntries(GROUPS.map(g => [g.id, g]));
+// место позиции в общем порядке категорий (ДВС, автопилот, связь, камера, …) — для сортировки магазинов и строк
+const POS_ORD = Object.fromEntries(GROUPS.flatMap(g => g.pos).map((n, i) => [n, i]));
+const posOrd = n => POS_ORD[n] ?? 900 + (parseInt(n, 10) || 0);
 const groupOf = n => (GROUPS.find(g => g.pos.includes(n)) || G.extra).id;
 function zonesOfPos(n) {   // как в инженерной части: узлы из airframe.json (items.pos, pos_zones)
   if (!af) return [];
@@ -710,8 +713,9 @@ function dsLines() {   // что ещё купить: выбранные стр�
 }
 function dsBundles() {
   const L = dsLines(), cab = L.filter(l => ['23', '24', '25'].includes(l.pos) || CABLE.test(l.name + ' ' + l.model)), ids = new Set(cab.map(l => l.id));
-  const bs = [{id: 'wire', name: 'Кабели, разъёмы, штекеры (все позиции)', lines: cab}];
-  GROUPS.filter(g => g.id !== 'wire').forEach(g => { const ls = L.filter(l => g.pos.includes(l.pos) && !ids.has(l.id)); if (ls.length) bs.push({id: g.id, name: g.name, lines: ls}); });
+  const bs = [];
+  GROUPS.forEach(g => { if (g.id === 'wire') { bs.push({id: 'wire', name: 'Кабели, разъёмы, штекеры (все позиции)', lines: cab}); return; }
+    const ls = L.filter(l => g.pos.includes(l.pos) && !ids.has(l.id)); if (ls.length) bs.push({id: g.id, name: g.name, lines: ls}); });
   const out = [];
   bs.filter(b => b.lines.length).forEach(b => { const k = Math.ceil(b.lines.length / DS_MAX);
     for (let i = 0; i < k; i++) out.push({id: b.id + (k > 1 ? '-' + (i + 1) : ''), name: b.name + (k > 1 ? ` — часть ${i + 1} из ${k}` : ''), lines: b.lines.slice(i * DS_MAX, (i + 1) * DS_MAX)}); });
@@ -975,7 +979,8 @@ function shFilter() {
 function renderSup() {
   const B_ = dsBundles(), ds = trip.ds || {shops: {}, items: {}}, its = dsIts(), found = new Set(its.map(i => i.id)), BM = buyMap();
   const hid = dsIts(true).length - dsIts(false).length;   // найдено, но строки уже нет в закупке
-  const shops = Object.values(ds.shops).map(s => ({s, its: its.filter(i => i.shop === s.key)})).filter(x => x.its.length).sort((a, b) => b.its.length - a.its.length);
+  const shops = Object.values(ds.shops).map(s => ({s, its: its.filter(i => i.shop === s.key)})).filter(x => x.its.length)
+    .map(x => ({...x, o: Math.min(...x.its.map(i => posOrd(i.pos)))})).sort((a, b) => a.o - b.o || b.its.length - a.its.length);   // по порядку категорий, внутри — где больше строк
   const conf = c => /высок/.test(c || '') ? 'hi' : /средн/.test(c || '') ? 'mid' : 'lo';
   const line = i => { const x = byIdV1().get(i.id) || {}, b = BM.get(i.id);
     return `<li class="${i.id !== 'q' && !b ? 'nob' : b && b.bought ? 'gotb' : ''}" data-q="${esc([i.pos, i.model, x.model, x.name, i.qname, x.kw, i.alt].filter(Boolean).join(' '))}"><span class="num">${esc(i.pos)}</span><span><b>${esc(i.model || x.model || x.name)}</b>${b && b.bought ? ' <i class="gtag">✓ куплено</i>' : i.id !== 'q' && !b ? ' <i class="gtag">не в закупке</i>' : ''}<small>${esc(String(x.name || i.qname || '').slice(0, 80))}</small>
@@ -983,11 +988,11 @@ function renderSup() {
       <span class="end">${i.price_cny ? `¥${esc(i.price_cny)}` : ''}<i class="cf ${conf(i.confidence)}" title="Уверенность DeepSeek">${esc(i.confidence || '?')}</i>${i.tz && i.tz !== 'да' ? `<i class="tzn">ТЗ: ${esc(i.tz)}</i>` : ''}${i.url ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">ссылка ↗</a>${lkChip(i.url)}` : ''}</span></li>`; };
   const NEW = new Set(ui.dsNew || []), HI = new Set(((B_.find(x => x.id === ui.dsHi) || {}).lines || []).map(l => l.id));
   const shop = ({s, its}) => `<details class="shp${s.verified === false ? ' unv' : ''}${NEW.has(s.key) ? ' new' : ''}${its.some(i => HI.has(i.id)) ? ' hi' : ''}" data-q="${esc([s.name, s.name_cn, s.type, s.city, s.market, s.address_cn, s.address, s.contact, s.note, s.url].filter(Boolean).join(' '))}"><summary><span class="mid"><b>${esc(s.name || s.name_cn)}</b>${s.name_cn && s.name ? ` <span lang="zh">${esc(s.name_cn)}</span>` : ''}
-      <small>${esc([s.type, s.city, s.market].filter(Boolean).join(' · '))}${s.verified === false ? ' · ⚠ не проверено' : ''}${s.url && (lkGet(s.url) || {}).st === 'bad' ? ' · ✗ сайт не доступен' : ''}${{bad: ' · ✗ адрес не найден', warn: ' · ⚠ адрес другой', ok: ' · ✓ адрес'}[(lkGet('addr:' + s.key) || {}).st] || ''}</small></span><span class="cnt">${its.length} стр. · поз. ${esc([...new Set(its.map(i => i.pos))].sort().join(', '))}</span></summary>
+      <small>${esc([s.type, s.city, s.market].filter(Boolean).join(' · '))}${s.verified === false ? ' · ⚠ не проверено' : ''}${s.url && (lkGet(s.url) || {}).st === 'bad' ? ' · ✗ сайт не доступен' : ''}${{bad: ' · ✗ адрес не найден', warn: ' · ⚠ адрес другой', ok: ' · ✓ адрес'}[(lkGet('addr:' + s.key) || {}).st] || ''}</small></span><span class="cnt">${its.length} стр. · поз. ${esc([...new Set(its.map(i => i.pos))].sort((a, b) => posOrd(a) - posOrd(b)).join(', '))}</span></summary>
     <div class="shb">${s.address_cn || s.address ? `<p class="addr"><span lang="zh">${esc(s.address_cn || '')}</span>${s.address ? `<small>${esc(s.address)}</small>` : ''}</p>
       <div class="ra"><button type="button" data-a="dcopy" data-t="${esc(s.address_cn || s.address)}">Копировать адрес (для такси)</button><a class="btn" href="${mapUrl(s.address_cn || s.address)}" target="_blank" rel="noopener">Карта Amap ↗</a>${s.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener">Сайт ↗</a>` : ''}</div>` : ''}<p class="small">Адрес: ${lkChip('addr:' + s.key)}</p>${s.url ? `<p class="small">Сайт: ${lkChip(s.url)}</p>` : ''}
       ${s.contact ? `<p class="small">Контакт: ${esc(s.contact)}</p>` : ''}${s.note ? `<p class="small muted">${esc(s.note)}</p>` : ''}
-      <ul class="shl">${its.sort((a, b) => a.pos.localeCompare(b.pos)).map(line).join('')}</ul></div></details>`;
+      <ul class="shl">${its.sort((a, b) => posOrd(a.pos) - posOrd(b.pos)).map(line).join('')}</ul></div></details>`;
   const bun = b => { const f = b.lines.filter(l => found.has(l.id)).length;
     return `<div class="bun"><div class="mid"><b>${esc(b.name)}</b><small>${b.lines.length} строк · поз. ${esc([...new Set(b.lines.map(l => l.pos))].join(', '))}${f ? ` · <span class="ok">найдено ${f} из ${b.lines.length}</span>` : ''}</small>
       ${dsBadge(b.id)}</div>
@@ -1006,7 +1011,7 @@ function renderSup() {
     <h2>Поштучно — одна строка</h2>
     <label class="fl">Ключевое слово, модель или название<input class="f" id="dsQ" value="${esc(ui.dsTxt || '')}" placeholder="например: XT60, RM3100, термоусадка, 碳纤维管" autocomplete="off" enterkeyhint="search"></label>
     <div id="dsQr"></div>
-    <label class="fl">Или выбрать из списка<select class="f" id="dsOneSel"><option value="">— выберите строку —</option>${(() => { const L = dsLines(), ps = [...new Set(L.map(l => l.pos))];
+    <label class="fl">Или выбрать из списка<select class="f" id="dsOneSel"><option value="">— выберите строку —</option>${(() => { const L = dsLines(), ps = [...new Set(L.map(l => l.pos))].sort((a, b) => posOrd(a) - posOrd(b));
       return ps.map(n => `<optgroup label="Поз. ${esc(n)}">${L.filter(l => l.pos === n).map(l => `<option value="${l.id}"${ui.dsCur === 'one-' + l.id ? ' selected' : ''}>${esc(String(l.model || l.name).slice(0, 80))}</option>`).join('')}</optgroup>`).join(''); })()}</select></label>
     <p class="muted small">Или кнопка «DeepSeek 🔍» у строки в карточке позиции (шаг «2 · Закупка»). Выбранная строка станет текущим заданием — дальше кнопки 1–4 ниже.</p>
     <h2>Задание и ответ DeepSeek</h2>${dsCurB(B_) ? `<p class="small">Текущее задание: <b class="flowcur">${esc(dsCurB(B_).name)}</b> <span class="muted">— пакет («Скопировать задание») или строка поштучно</span></p>` : ''}
@@ -1015,7 +1020,7 @@ function renderSup() {
     ${shops.length ? `<div class="shq"><input id="shQ" type="search" class="f" value="${esc(ui.shQ || '')}" placeholder="Поиск: труба, XT60, 华强北, название магазина…" autocomplete="off" enterkeyhint="search"><span id="shQn" class="muted small"></span></div>` : ''}<div id="shList">
     <p class="muted small dsfrom">Строятся по закупке: только строки, которые сейчас во вкладке «2 · Закупка». Изменили выбор — «Сохранить и передать в закупку», и магазины обновятся.${hid || ui.dsAll ? ` <button type="button" class="mini2" data-a="dsall">${ui.dsAll ? 'Только закупка' : `Показать убранное из закупки (${hid})`}</button>` : ''}</p>
     ${shops.length ? shops.map(shop).join('') : '<p class="muted pad">Пока пусто — загрузите ответ DeepSeek.</p>'}
-    ${(() => { const no = its.filter(i => !i.shop || !ds.shops[i.shop]); return no.length ? `<details class="shp unv"><summary><span class="mid"><b>Нет в выбранном районе</b><small>DeepSeek не нашёл магазин — в «замене» указано, где есть в Китае</small></span><span class="cnt">${no.length} стр.</span></summary><div class="shb"><ul class="shl">${no.sort((a, b) => a.pos.localeCompare(b.pos)).map(line).join('')}</ul></div></details>` : ''; })()}
+    ${(() => { const no = its.filter(i => !i.shop || !ds.shops[i.shop]); return no.length ? `<details class="shp unv"><summary><span class="mid"><b>Нет в выбранном районе</b><small>DeepSeek не нашёл магазин — в «замене» указано, где есть в Китае</small></span><span class="cnt">${no.length} стр.</span></summary><div class="shb"><ul class="shl">${no.sort((a, b) => posOrd(a.pos) - posOrd(b.pos)).map(line).join('')}</ul></div></details>` : ''; })()}
     ${(() => { const used = new Set(dsIts(true).map(i => i.shop)), rs = Object.values(ds.shops).filter(x => !used.has(x.key));
       return rs.length ? `<details class="shp rsv"><summary><span class="mid"><b>Запасные магазины</b><small>DeepSeek назвал их как запасной вариант — строк за ними нет</small></span><span class="cnt">${rs.length}</span></summary><div class="shb"><ul class="shl">${rs.map(x => `<li><span><b>${esc(x.name || x.name_cn)}</b>${x.name_cn && x.name !== x.name_cn ? ` <span lang="zh">${esc(x.name_cn)}</span>` : ''}<small>${esc([x.type, x.city].filter(Boolean).join(' · '))}</small>${x.address_cn || x.address ? `<small lang="zh">${esc(x.address_cn || x.address)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><span class="end">${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">сайт ↗</a>` : ''}</span></li>`).join('')}</ul></div></details>` : ''; })()}
     </div>${lkHtml()}
@@ -1080,7 +1085,8 @@ async function dsPoll() {
 if (location.protocol.startsWith('http')) setTimeout(dsPoll, 800);
 function dsText() {
   const ds = trip.ds || {shops: {}, items: {}}, its = dsIts(), BM = buyMap();
-  return Object.values(ds.shops).map(s => { const li = its.filter(i => i.shop === s.key); if (!li.length) return '';
+  const o = s => Math.min(900, ...its.filter(i => i.shop === s.key).map(i => posOrd(i.pos)));
+  return Object.values(ds.shops).sort((a, b) => o(a) - o(b)).map(s => { const li = its.filter(i => i.shop === s.key).sort((a, b) => posOrd(a.pos) - posOrd(b.pos)); if (!li.length) return '';
     return `${s.name || s.name_cn}${s.name_cn && s.name ? ' / ' + s.name_cn : ''}${s.verified === false ? ' (не проверено)' : ''}\n${s.address_cn || ''}${s.address ? '\n' + s.address : ''}${s.contact ? '\nКонтакт: ' + s.contact : ''}\n` +
       li.map(i => `  • поз. ${i.pos}: ${i.model || (byIdV1().get(i.id) || {}).name}${i.price_cny ? ' — ¥' + i.price_cny : ''}${(BM.get(i.id) || {}).bought ? ' (куплено)' : ''}`).join('\n'); }).filter(Boolean).join('\n\n');
 }
