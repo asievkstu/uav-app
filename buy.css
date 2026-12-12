@@ -498,3 +498,8 @@ a.a1688{display:inline-flex;align-items:center;gap:4px;border:1px solid #f59e0b;
 .shq{display:flex;flex-direction:column;gap:4px;margin:0 0 8px}
 .shq input{width:100%}
 .shl li.qm{background:#fef3c7;border-radius:8px;outline:2px solid #f59e0b;outline-offset:-2px}
+/* поиск в «Выборе» */
+.pkq{margin:8px 8px 6px}
+.pkhits{margin:4px 0 8px 0}
+.pkhits .qhb{cursor:default}
+.krw.qm{background:#fef3c7;border-radius:8px;outline:2px solid #f59e0b;outline-offset:-2px}

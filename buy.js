@@ -297,7 +297,7 @@ const pgOpen = () => ui.pg === undefined ? GROUPS[0].id : ui.pg;   // какая
 function renderPick() {
   const box = $('#pickV');
   const nAdd = (trip.baseAdd || []).length;
-  box.innerHTML = afSecHtml() + `<div class="ptot">Цены — за 1 шт. <small>(1 борт, 1 НСУ, 1 катапульта, оснастка)</small>${nAdd ? ` <button type="button" class="mini2" data-a="dblist">Добавлено в базу: ${nAdd}</button>` : ''} <button type="button" class="mini2" data-a="phdlg">📷 Фото через DeepSeek</button> <button type="button" class="mini2 advgo" data-a="advsel">🧭 Подбор по ТЗ через DeepSeek</button></div>` + GROUPS.filter(g => g.pos.length).map(g => { const ns = g.pos.filter(n => cat.positions.some(x => x.num === n)); if (!ns.length) return '';
+  box.innerHTML = afSecHtml() + `<div class="ptot">Цены — за 1 шт. <small>(1 борт, 1 НСУ, 1 катапульта, оснастка)</small>${nAdd ? ` <button type="button" class="mini2" data-a="dblist">Добавлено в базу: ${nAdd}</button>` : ''} <button type="button" class="mini2" data-a="phdlg">📷 Фото через DeepSeek</button> <button type="button" class="mini2 advgo" data-a="advsel">🧭 Подбор по ТЗ через DeepSeek</button></div>` + `<div class="shq pkq"><input id="pkQ" type="search" class="f" value="${esc(ui.pkQ || '')}" placeholder="Поиск: труба, XT60, Pixhawk, камера, 01…" autocomplete="off" enterkeyhint="search"><span id="pkQn" class="muted small"></span></div>` + GROUPS.filter(g => g.pos.length).map(g => { const ns = g.pos.filter(n => cat.positions.some(x => x.num === n)); if (!ns.length) return '';
     const gs = ns.reduce((t, n) => { const e = T.entry(trip, cat, n); return t + (e.status === 'skip' ? 0 : pickSum(choiceModel(n), e.pv || {})); }, 0);
     const sn = (trip.sent || {})[g.id], st = pgChanged(ns) ? 'chg' : 'ok';
     return `<details class="pgrp" data-pg="${g.id}"${pgOpen() === g.id ? ' open' : ''}><summary><span class="pgn">${esc(g.name)}</span>${st ? `<span class="lk ${st === 'ok' ? 'ok' : 'warn'}">${st === 'ok' ? '✓ в закупке' : '● изменено'}</span>` : ''}<small>${ns.length} поз. · ${usd(Math.round(gs))}</small></summary>` + ns.map(n => {
@@ -307,7 +307,7 @@ function renderPick() {
       return `<label>${esc(c_.cat)}</label><div class="sr">${cx && !phSrc(cx) ? phAdd(cx.id, '＋📷', 'pth add') : ''}${cx && phSrc(cx) ? `<img class="pth${phOpen(cx.id) ? ' on' : ''}" src="${esc(phSrc(cx))}" alt="Фото" loading="lazy" data-a="ph1" data-id="${cx.id}" title="${cx.photo_an ? 'Фото аналога. ' : ''}Нажмите — крупнее">${cx.photo_an && !PH.has(cx.id) ? '<i class="pan">≈</i>' : ''}` : ''}<select data-pn="${n}" data-cat="${esc(c_.cat)}" class="${pv[c_.cat] ? 'on' : ''}" aria-label="${esc(c_.cat)}">
         <option value="">— не выбрано —</option>${c_.opts.map(x => `<option value="${x.id}"${pv[c_.cat] === x.id ? ' selected' : ''}>${esc(optText(x))}</option>`).join('')}</select></div>${cx ? phBig(cx) : ''}`; }).join('') +
       (m.kit.length ? `<div class="kit"><div class="kh">${m.cats.length ? 'Кабели и модули к позиции' : 'Что покупать (из базы)'}</div>${m.kit.map(x => kitRow(n, x, pv)).join('')}</div>` : '');
-    return `<div class="pp${e.status === 'skip' ? ' off' : ''}"><div class="pt"><span><span class="n">${n}</span>${esc(p.title)}</span><span class="s" data-sum="${n}">${c ? usd(Math.round(c)) : ''}</span></div>
+    return `<div class="pp${e.status === 'skip' ? ' off' : ''}" data-n="${n}"><div class="pt"><span><span class="n">${n}</span>${esc(p.title)}</span><span class="s" data-sum="${n}">${c ? usd(Math.round(c)) : ''}</span></div>
       ${sels || '<div class="none">В базе нет — модель выбирается на шаге «Закупка» (из ТЗ).</div>'}
       ${advHtml(n, m, e.pv || defaultsPv(m))}
       <div class="dbb"><button type="button" class="dbadd adv" data-a="adv" data-n="${n}">🧭 Подбор по ТЗ (DeepSeek)</button><button type="button" class="dbadd" data-a="dbadd" data-n="${n}">＋ Модель через DeepSeek</button></div></div>`;
@@ -315,6 +315,7 @@ function renderPick() {
     <small class="muted">${pgNote(st === 'chg', sn)}</small></div></details>`; }).join('');
   // аккордеон: раскрыта одна категория; открыли следующую — предыдущая скрывается
   box.querySelectorAll('details.pgrp').forEach(d => d.addEventListener('toggle', () => {
+    if (ui.pkQ) return;   // идёт поиск — раскрыты все найденные категории
     if (d.open) {
       if (pgOpen() === d.dataset.pg) return;   // уже раскрыта (событие при отрисовке)
       ui.pg = d.dataset.pg; ls.set(LS_UI, ui);
@@ -325,6 +326,33 @@ function renderPick() {
     } else if (ui.pg === d.dataset.pg) { ui.pg = ''; ls.set(LS_UI, ui); if (afOn) AF.setSection([]); }
   }));
   afMount(); if (afOn) AF.setSection((G[pgOpen()] || {}).zones || []);
+  const pq = $('#pkQ'); if (pq) { pq.oninput = () => { ui.pkQ = pq.value.trim(); ls.set(LS_UI, ui); pkFilter(); };
+    pq.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); pq.blur(); } }; if (ui.pkQ) pkFilter(); }
+}
+// Поиск в «Выборе»: по позиции и по всем вариантам в списках и строкам комплекта; найденный вариант можно выбрать кнопкой
+function pkFilter() {
+  const box = $('#pickV'), st = qStems(ui.pkQ), on = st.length > 0; let np = 0, nl = 0;
+  box.querySelectorAll('.pkhits').forEach(x => x.remove());
+  box.querySelectorAll('.krw.qm').forEach(x => x.classList.remove('qm'));
+  box.querySelectorAll('.pp[data-n]').forEach(pp => {
+    if (!on) { pp.hidden = false; return; }
+    const n = pp.dataset.n, p = cat.positions.find(x => x.num === n) || {}, m = choiceModel(n), pv = (T.entry(trip, cat, n).pv) || defaultsPv(m);
+    const hitP = qHit(`${n} ${p.title || ''} ${p.tz_title || ''}`, st);
+    const ho = []; m.cats.forEach(c => c.opts.forEach(x => { if (qHit(lineHay(x, x) + ' ' + (x.var || ''), st)) ho.push({c, x}); }));
+    const hk = m.kit.filter(x => qHit(lineHay(x, x), st));
+    hk.forEach(x => { const r = pp.querySelector(`[data-kit="${x.id}"]`); if (r) r.closest('.krw').classList.add('qm'); });
+    const show = hitP || ho.length || hk.length; pp.hidden = !show; if (!show) return;
+    np++; nl += ho.length + hk.length;
+    if (ho.length) { const N = 8, d = document.createElement('div'); d.className = 'pkhits qhits';
+      d.innerHTML = ho.slice(0, N).map(({c, x}) => `<div class="qhit"><span class="qhb"><span class="qn"><span>${qMark(x.model || x.name, st)}</span><small>${esc(c.cat)} · ${qMark(String(x.name).slice(0, 100), st)}</small></span><span class="qe">${x.price != null ? usd(Math.round(lineCost(x) * 100) / 100) : 'КП'}</span></span>${pv[c.cat] === x.id ? '<span class="lk ok">✓ выбрано</span>' : `<button type="button" class="mini2" data-pkpick="${esc(n)}" data-cat="${esc(c.cat)}" data-id="${x.id}">Выбрать</button>`}</div>`).join('') + (ho.length > N ? `<p class="muted small">Ещё ${ho.length - N} — уточните слово.</p>` : '');
+      pp.querySelector('.pt').after(d); }
+  });
+  box.querySelectorAll('details.pgrp').forEach(g => {
+    const vis = [...g.querySelectorAll('.pp[data-n]')].some(pp => !pp.hidden);
+    g.hidden = on && !vis;
+    if (on) g.open = vis; else g.open = g.dataset.pg === pgOpen();
+  });
+  const c = $('#pkQn'); if (c) c.textContent = on ? (np ? `найдено позиций: ${np}${nl ? `, вариантов и строк: ${nl}` : ''}` : 'ничего не найдено') : '';
 }
 // ---- чертёж, геометрия и массовый баланс по ТЗ (модуль инженерной части airframe.js + perf.js) ----
 // Ключевые характеристики (размах, длина, высота, площадь крыла, топливо, ДВС, режим) — trip.airframe; массы выбранных моделей (mass_g в базе) — в баланс.
@@ -471,6 +499,9 @@ function pgGo(id) {
   const hd = $('.hd'); window.scrollTo(0, Math.max(0, d.getBoundingClientRect().top + window.scrollY - (hd ? hd.offsetHeight : 0) - 6));
 }
 $('#pickV').addEventListener('click', e => {
+  const pk = e.target.closest('[data-pkpick]');
+  if (pk) { const sel = [...$('#pickV').querySelectorAll('select[data-pn]')].find(x => x.dataset.pn === pk.dataset.pkpick && x.dataset.cat === pk.dataset.cat);
+    if (sel) { sel.value = pk.dataset.id; sel.dispatchEvent(new Event('change', {bubbles: true})); toast('Выбрано. Не забудьте «Сохранить и передать в закупку»'); } return; }
   const zn = e.target.closest('#afV [data-z]');
   if (zn) { const g = zoneGroup(zn.dataset.z); if (g) { pgGo(g.id); toast(`Категория «${g.name}»`); } else toast('У этого узла нет категории комплектующих'); return; }
   const sv = e.target.closest('[data-a="pgsend"]');
